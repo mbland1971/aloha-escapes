@@ -54,29 +54,20 @@ test.describe("Navigation", () => {
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
   });
 
-  test("nav CTA button is keyboard focusable", async ({ page }) => {
-    // Tab through from the top of the page, recording each focused element.
-    const tabToCta = async (key) => {
-      await page.goto("/");
-      const trail = [];
-      for (let i = 0; i < 10; i++) {
-        await page.keyboard.press(key);
-        const focused = await page.evaluate(() => {
-          const el = document.activeElement;
-          return `${el?.tagName}${el?.className ? "." + el.className : ""} "${el?.textContent?.trim().slice(0, 20)}"`;
-        });
-        trail.push(focused);
-        if (focused.includes("Plan Your Trip")) return { found: true, trail };
-      }
-      return { found: false, trail };
-    };
-
-    const tab = await tabToCta("Tab");
-    // Alt+Tab is Safari's shortcut for including links in the tab order.
-    const result = tab.found ? tab : await tabToCta("Alt+Tab");
-    expect(
-      result.found,
-      `Tab: ${tab.trail.join(" > ")}\nAlt+Tab: ${result.trail.join(" > ")}`
-    ).toBe(true);
+  test("nav CTA button is keyboard focusable", async ({ page, isMobile }) => {
+    // At <=720px the nav CTA is hidden by design (the hero's "Begin Planning"
+    // button leads to #plan instead), so it only exists on desktop layouts.
+    test.skip(isMobile, "nav CTA is hidden on mobile layouts");
+    await page.goto("/");
+    // Tab through until the nav CTA itself has focus
+    let found = false;
+    for (let i = 0; i < 10; i++) {
+      await page.keyboard.press("Tab");
+      found = await page.evaluate(
+        () => document.activeElement?.classList.contains("nav__cta") ?? false
+      );
+      if (found) break;
+    }
+    expect(found).toBe(true);
   });
 });
