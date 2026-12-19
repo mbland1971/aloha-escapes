@@ -55,18 +55,21 @@ test.describe("Navigation", () => {
   });
 
   test("nav CTA button is keyboard focusable", async ({ page }) => {
-    await page.goto("/");
-    await page.keyboard.press("Tab");
-    // Tab through until we reach the nav CTA
-    let found = false;
-    for (let i = 0; i < 10; i++) {
-      const focused = await page.evaluate(() => document.activeElement?.textContent?.trim());
-      if (focused?.includes("Plan Your Trip")) {
-        found = true;
-        break;
+    // Tab through from the top of the page until the nav CTA has focus.
+    const tabToCta = async (key) => {
+      await page.goto("/");
+      for (let i = 0; i < 10; i++) {
+        await page.keyboard.press(key);
+        const focused = await page.evaluate(() => document.activeElement?.textContent?.trim());
+        if (focused?.includes("Plan Your Trip")) return true;
       }
-      await page.keyboard.press("Tab");
-    }
+      return false;
+    };
+
+    // WebKit can follow Safari's default of skipping links on plain Tab
+    // (it does on Linux CI, not on macOS); Alt+Tab is Safari's
+    // keyboard shortcut for including links in the tab order.
+    const found = (await tabToCta("Tab")) || (await tabToCta("Alt+Tab"));
     expect(found).toBe(true);
   });
 });
