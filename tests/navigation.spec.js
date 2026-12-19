@@ -54,18 +54,19 @@ test.describe("Navigation", () => {
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
   });
 
-  test("nav CTA button is keyboard focusable", async ({ page }) => {
+  test("nav CTA button is keyboard focusable", async ({ page, isMobile }) => {
+    // At <=720px the nav CTA is hidden by design (the hero's "Begin Planning"
+    // button leads to #plan instead), so it only exists on desktop layouts.
+    test.skip(isMobile, "nav CTA is hidden on mobile layouts");
     await page.goto("/");
-    await page.keyboard.press("Tab");
-    // Tab through until we reach the nav CTA
+    // Tab through until the nav CTA itself has focus
     let found = false;
     for (let i = 0; i < 10; i++) {
-      const focused = await page.evaluate(() => document.activeElement?.textContent?.trim());
-      if (focused?.includes("Plan Your Trip")) {
-        found = true;
-        break;
-      }
       await page.keyboard.press("Tab");
+      found = await page.evaluate(
+        () => document.activeElement?.classList.contains("nav__cta") ?? false
+      );
+      if (found) break;
     }
     expect(found).toBe(true);
   });
